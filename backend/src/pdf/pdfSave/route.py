@@ -1,7 +1,8 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from pathlib import Path
 from uuid import uuid4
-from src.utils.docSplitter import split_and_save
+from utils.docSplitter import split_and_save
+
 router = APIRouter()
 
 UPLOAD_DIR = Path("uploads")
@@ -16,17 +17,28 @@ async def upload_pdf(file: UploadFile = File(...)):
             detail="Only PDF files are allowed"
         )
 
+    # Generate unique file ID
+    file_id = uuid4().hex
+    
     contents = await file.read()
     await file.close()
 
-    # remove first existing one 
+    
     for existing_file in UPLOAD_DIR.iterdir():
         if existing_file.is_file() and existing_file.suffix == ".pdf":
             existing_file.unlink()
+        elif existing_file.is_dir():
+            # Remove directory and all its contents (chunked files)
+            for chunk_file in existing_file.iterdir():
+                chunk_file.unlink()
+            existing_file.rmdir()
 
-    result = split_and_save(contents, file.filename)
+    # Use utility function to save
+    result = split_and_save(contents, file.filename, file_id)
 
     return {
         "message": "PDF uploaded successfully",
-        "result": result
+        "file_id": file_id,
+        "filename": file.filename,
+        "storage_info": result
     }

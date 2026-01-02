@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from src.pdf.routes.route import router as pdf_router
+from src.pdf.pdfSave.route import router as pdf_router
+from src.pdf.embedding.route import router as embedding_router
 
 app = FastAPI()
 
@@ -20,6 +21,7 @@ async def custom_middleware(request: Request, call_next):
     return response
 
 app.include_router(pdf_router)
+app.include_router(embedding_router)
 
 @app.get("/")
 def home():

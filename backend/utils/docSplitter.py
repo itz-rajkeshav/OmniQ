@@ -6,18 +6,21 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 
 CHUNK_SIZE = 3 * 1024 * 1024
 
-def split_and_save(file_bytes: bytes , filename: str):
-
+def split_and_save(file_bytes: bytes, filename: str, file_id: str = None):
+  
     file_size = len(file_bytes)
 
-    if file_size<= CHUNK_SIZE:
-        file_path = UPLOAD_DIR / filename
+    if file_size <= CHUNK_SIZE:
+        # Single file
+        save_name = f"{file_id}.pdf" if file_id else filename
+        file_path = UPLOAD_DIR / save_name
         with file_path.open("wb") as f:
             f.write(file_bytes)
-        return {"type": "single", "path": str(file_path)}
+        return {"type": "single", "path": str(file_path), "file_id": file_id or save_name}
     
     else:
-        folder_id = uuid4().hex
+        # Chunked files
+        folder_id = file_id or uuid4().hex
         folder_path = UPLOAD_DIR / folder_id
         folder_path.mkdir(exist_ok=True)
 
@@ -29,4 +32,4 @@ def split_and_save(file_bytes: bytes , filename: str):
                 f.write(chunk)
             num_chunks += 1
 
-        return {"type": "chunks", "folder": str(folder_path), "chunks": num_chunks}
+        return {"type": "chunks", "folder": str(folder_path), "chunks": num_chunks, "file_id": folder_id}

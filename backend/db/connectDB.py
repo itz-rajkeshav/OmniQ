@@ -4,3 +4,4 @@ client = QdrantClient(
     url=os.getenv("Quadrant_APIURL"),
     api_key=os.getenv("Quadrant_APIKEY")
 )
+print(client.get_collections())

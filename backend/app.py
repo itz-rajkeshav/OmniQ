@@ -2,6 +2,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from src.pdf.pdfSave.route import router as pdf_router
 from src.pdf.embedding.route import router as embedding_router
+from db.connectDB import client
+
 
 app = FastAPI()
 
@@ -26,3 +28,7 @@ app.include_router(embedding_router)
 @app.get("/")
 def home():
     return {"message": "Server started"}
+
+@app.get("/collections")
+def get_collections():
+    return client.get_collections()

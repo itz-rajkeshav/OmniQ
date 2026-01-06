@@ -1,6 +1,4 @@
-from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
-import os
 from uuid import uuid4
 from  connectDB import client
 

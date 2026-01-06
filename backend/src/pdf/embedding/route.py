@@ -13,7 +13,6 @@ class EmbedRequest(BaseModel):
 @router.post("/embed/pdf")
 async def embed_by_id(req: EmbedRequest):
     try:
-        # Let embed_document resolve the proper uploads directory (backend/uploads)
         result = embed_document(req.file_id)
         return result
     except FileNotFoundError as e:

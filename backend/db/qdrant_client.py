@@ -1,6 +1,6 @@
 from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
 from uuid import uuid4
-from  connectDB import client
+from .connectDB import client
 
 # here we give the collection name as the user id 
 def check_collection(collection_name: str, vector_size: int = 384):

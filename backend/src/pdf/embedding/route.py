@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from pathlib import Path
 from .embedding import embed_document
-from db.qdrant_client import check_collection, upsert_embeddings
+from db.qdrant_client import check_collection, upsert_embeddings , search_similar
 
 router = APIRouter()
 
@@ -21,6 +21,10 @@ class UpsertEmbeddingsRequest(BaseModel):
     file_id: str
     chunks: list
     embeddings: list
+
+class SearchSimilarRequest(BaseModel):
+    collection_name:str
+    user_query_vector:list
 
 
 @router.post("/embed/pdf")
@@ -58,3 +62,15 @@ async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    
+@router.post("/search/similar")
+async def searchSimilar(req:SearchSimilarRequest):
+    try:
+        result = search_similar(
+            collection_name=req.collection_name,
+            user_query_vector=req.user_query_vector
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500,detail=str(e))
+

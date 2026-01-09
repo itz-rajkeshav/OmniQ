@@ -123,21 +123,22 @@ def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list
 def search_similar(collection_name: str, user_query_vector: list, limit: int = 4):
    
     try:
-        
-        results = client.search(
+        query_result = client.query_points(
             collection_name=collection_name,
-            user_query_vector=user_query_vector,
+            query=user_query_vector,
             limit=limit,
         )
 
+        points = query_result.points 
+
         formatted_results = []
-        for result in results:
+        for point in points:
             formatted_results.append({
-                "id": result.id,
-                "score": result.score,
-                "text": result.payload.get("text", ""),
-                "file_id": result.payload.get("file_id", ""),
-                "chunk_index": result.payload.get("chunk_index", 0)
+                "id": point.id,
+                "score": point.score,
+                "text": point.payload.get("text", ""),
+                "file_id": point.payload.get("file_id", ""),
+                "chunk_index": point.payload.get("chunk_index", 0)
             })
         
         return formatted_results

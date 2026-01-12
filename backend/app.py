@@ -6,6 +6,7 @@ from src.pdf.pdfSave.route import router as pdf_router
 from src.pdf.embedding.route import router as embedding_router
 from db.connectDB import client
 from src.userQuery.route import router as QueryEmbedding_router
+from src.rag.route import router as rag_router
 
 
 app = FastAPI()
@@ -28,6 +29,7 @@ async def custom_middleware(request: Request, call_next):
 app.include_router(pdf_router)
 app.include_router(embedding_router)
 app.include_router(QueryEmbedding_router)
+app.include_router(rag_router)
 
 @app.get("/")
 def home():

@@ -21,7 +21,7 @@ async def rerank_result(req: ReRank):
         reranked_doc = [
             {
                 "document":doc,
-                "score":float(rerank_results)
+                "score":float(score)
             }
             for doc,score in zip(req.document,rerank_results)
         ]

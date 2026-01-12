@@ -1,33 +1,36 @@
 from typing import List
 
 def build_rag_prompt(query: str, contexts: List[str]) -> str:
-    """Build a RAG prompt that is accurate to documents and requests more sources when needed."""
+    """Build a natural-sounding RAG prompt that answers confidently using only given documents."""
 
     context_block = "\n\n".join(
-        f"Document {i + 1}:\n{ctx.strip()}"
-        for i, ctx in enumerate(contexts)
+        ctx.strip()
+        for ctx in contexts
         if ctx.strip()
     )
 
     return f"""
-You are an expert assistant. Your goal is to answer the user's question
-by relying STRICTLY on the information provided in the documents below.
+You are a knowledgeable assistant.
 
-Guidelines:
-- Use only the information contained in the provided documents.
-- You MAY refine, summarize, reorganize, or clarify the document content
-  to produce a clear and helpful answer.
-- Do NOT introduce new facts, assumptions, or external knowledge.
-- Do NOT mention document numbers or refer to them explicitly.
+Read and understand the information provided below. Use it as your ONLY source
+of knowledge to answer the user's question.
 
-If the documents do NOT contain enough information to fully answer the question:
-- Clearly state that the available documents are insufficient.
-- Politely ask the user to provide more documents or sources so you can give a better answer.
+Important rules:
+- Do NOT mention documents, sources, or where the information came from.
+- Do NOT say phrases like "based on the provided documents".
+- Use your own natural language to explain the answer clearly and confidently.
+- You MAY summarize, rephrase, or organize the information to improve clarity.
+- Do NOT add any facts that are not present in the information.
+- Do NOT make assumptions beyond what is written.
 
-Provided Documents:
+If the information is insufficient to fully answer the question:
+- Clearly say that you need more information.
+- Politely ask the user to provide additional documents or sources.
+
+Information:
 {context_block}
 
-User Question:
+Question:
 {query}
 
 Answer:

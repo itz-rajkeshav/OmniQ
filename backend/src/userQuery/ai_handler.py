@@ -13,6 +13,9 @@ async def call_groq(prompt:str, max_retries:int=3)->str:
         }
     client = Groq(api_key = Groq_Apikey)
 
+# run in execute.. basically say to process this into the other thread
+# .get_event_loop basically tell to run inside the event loop
+
     for attempt in range(max_retries):
         try:
             loop = asyncio.get_event_loop()
@@ -31,10 +34,9 @@ async def call_groq(prompt:str, max_retries:int=3)->str:
         except Exception as e:
             error_msg = str(e).lower()
             
-            # Handle common errors gracefully
             if "rate_limit" in error_msg:
                 if attempt < max_retries:
-                    await asyncio.sleep(2 ** attempt)  # Exponential backoff
+                    await asyncio.sleep(2 ** attempt)
                     continue
                 return "Service is busy. Please try again in a moment."
                 

@@ -1,3 +1,5 @@
+# note not to call specifically it will be call by the pipeline
+
 from fastapi import APIRouter,HTTPException
 from pydantic import BaseModel
 from .embedding import embed_query

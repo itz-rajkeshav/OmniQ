@@ -54,14 +54,11 @@ async def   rag_pipeline(
         )
         
         rerank_response = await rerank_result(rerank_request)
-        
-        if rerank_response["status"] != "success":
-            top_contexts = [result["text"] for result in search_results[:top_k_rerank]]
-            reranked_docs = [{"document": doc, "score": search_results[i]["score"]} 
-                           for i, doc in enumerate(top_contexts)]
-        else:
-            reranked_docs = rerank_response["reranked_results"]
-            top_contexts = [doc["document"] for doc in reranked_docs]
+        # if 
+        # ...
+        # else
+        reranked_docs = rerank_response["reranked_results"]
+        top_contexts = [doc["document"] for doc in reranked_docs]
         
         rag_prompt = build_rag_prompt(query=query, contexts=top_contexts)
         ai_response = await call_groq(prompt=rag_prompt, max_retries=3)

@@ -63,6 +63,8 @@ async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
+# not to call specifically it will be call by the pipeline 
+
 @router.post("/search/similar")
 async def searchSimilar(req:SearchSimilarRequest):
     try:

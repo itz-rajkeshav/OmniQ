@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException , Body
 from pydantic import BaseModel
 from pathlib import Path
 from .embedding import embed_document
@@ -12,7 +12,7 @@ class EmbedRequest(BaseModel):
 
 
 class CollectionRequest(BaseModel):
-    collection_name: str
+    collection_name: str = "documents"
     vector_size: int = 384
 
 
@@ -23,7 +23,7 @@ class UpsertEmbeddingsRequest(BaseModel):
     embeddings: list
 
 class SearchSimilarRequest(BaseModel):
-    collection_name:str
+    user_id:str
     user_query_vector:list
 
 
@@ -37,18 +37,18 @@ async def embed_by_id(req: EmbedRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @router.post("/collection/create")
-async def create_collection(req: CollectionRequest):
+async def create_collection(
+    req: CollectionRequest = Body(default=CollectionRequest())
+):
     try:
         result = check_collection(
-            collection_name=req.collection_name, 
+            collection_name=req.collection_name,
             vector_size=req.vector_size
         )
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @router.post("/embeddings/upsert")
 async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
@@ -69,7 +69,7 @@ async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
 async def searchSimilar(req:SearchSimilarRequest):
     try:
         result = search_similar(
-            collection_name=req.collection_name,
+            user_id=req.user_id,
             user_query_vector=req.user_query_vector
         )
         return result

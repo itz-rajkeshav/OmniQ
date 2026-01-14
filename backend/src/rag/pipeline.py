@@ -27,7 +27,7 @@ async def   rag_pipeline(
         
         try:
             search_results = search_similar(
-                collection_name=user_id,
+                user_id=user_id,
                 user_query_vector=query_vector,
                 limit=top_k_search
             )

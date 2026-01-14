@@ -1,9 +1,10 @@
-from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
+from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue, PayloadSchemaType
 from uuid import uuid4
 from .connectDB import client
 
-# here we give the collection name as the user id 
-def check_collection(collection_name: str, vector_size: int = 384):
+collection_name = "documents"
+
+def check_collection(vector_size: int = 384 , collection_name:str = "documents" ):
     try:
        
         collections = client.get_collections().collections
@@ -18,24 +19,35 @@ def check_collection(collection_name: str, vector_size: int = 384):
                     distance=Distance.COSINE
                 )
             )
+            
+            client.create_payload_index(
+                collection_name=collection_name,
+                field_name="user_id",
+                field_schema=PayloadSchemaType.KEYWORD
+            )
+            client.create_payload_index(
+                collection_name=collection_name,
+                field_name="file_id",
+                field_schema=PayloadSchemaType.KEYWORD
+            )
+            
             return {
                 "status":"success",
                 "message":"collection created"
             }
-        else:
-            return {
+        return {
                 "status":"success",
                 "message":"collection already exists"
             }
     except Exception as e:
-        print(f"Error ensuring collection: {e}")
-        raise e
-
+        return{
+            "status":"error",
+            "message":str(e)
+        }
 
 def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list):
   
-    collection_name = user_id
-    collection_info = check_collection(collection_name=collection_name, vector_size=384)
+    collection_info = check_collection(vector_size=384)
     
     if not collection_info:
         return{
@@ -43,7 +55,7 @@ def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list
             "message":"failed to load the collection"
         }
         
-    file_exists = check_if_file_exists(collection_name, file_id)
+    file_exists = check_if_file_exists(user_id, file_id)
     
     if file_exists:
         # Get all points for this file
@@ -120,13 +132,21 @@ def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list
             "message": str(e)
         }  
 
-def search_similar(collection_name: str, user_query_vector: list, limit: int = 4):
+def search_similar(user_id: str, user_query_vector: list, limit: int = 4):
    
     try:
         query_result = client.query_points(
             collection_name=collection_name,
             query=user_query_vector,
             limit=limit,
+            query_filter=Filter(
+                must=[
+                    FieldCondition(
+                        key="user_id",
+                        match=MatchValue(value=user_id)
+                    )
+                ]
+            )
         )
 
         points = query_result.points 
@@ -147,7 +167,7 @@ def search_similar(collection_name: str, user_query_vector: list, limit: int = 4
         print(f"Error searching: {e}")
         raise e
     
-def check_if_file_exists(collection_name: str, file_id: str):
+def check_if_file_exists(user_id: str, file_id: str):
 
     try:
         collections = client.get_collections().collections
@@ -160,6 +180,10 @@ def check_if_file_exists(collection_name: str, file_id: str):
             collection_name=collection_name,
             scroll_filter=Filter(
                 must=[
+                    FieldCondition(
+                        key="user_id",
+                        match=MatchValue(value = user_id)
+                    ),
                     FieldCondition(
                         key="file_id",
                         match=MatchValue(value=file_id)
@@ -174,3 +198,30 @@ def check_if_file_exists(collection_name: str, file_id: str):
     except Exception as e:
         print(f"Error checking file existence: {e}")
         return False
+
+def delete_user_file(user_id:str,file_id:str):
+    try:
+        client.delete(
+            collection_name=collection_name,
+            points_selector=Filter(
+                must=[
+                    FieldCondition(
+                        key="user_id",
+                        match=MatchValue(user_id)
+                    ),
+                    FieldCondition(
+                        key="file_id",
+                        match=MatchValue(file_id)
+                    )
+                ]
+            )
+        )
+        return{
+          "status": "success",
+            "message": f"Deleted file {file_id} for user {user_id}"
+         }
+    except Exception as e:
+            return {
+            "status": "error",
+            "message": str(e)
+            }

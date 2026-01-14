@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from src.pdf.pdfSave.route import router as pdf_router
 from src.pdf.embedding.route import router as embedding_router
-from db.connectDB import client
+from db.QDRANT.connectDB import client
 from src.userQuery.route import router as QueryEmbedding_router
 from src.rag.route import router as rag_router
 

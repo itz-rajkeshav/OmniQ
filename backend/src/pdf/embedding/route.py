@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException , Body
 from pydantic import BaseModel
 from pathlib import Path
 from .embedding import embed_document
-from db.qdrant_client import check_collection, upsert_embeddings , search_similar
+from db.QDRANT.qdrant_client import check_collection, upsert_embeddings , search_similar
 
 router = APIRouter()
 

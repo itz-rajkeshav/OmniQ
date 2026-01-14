@@ -2,7 +2,7 @@ from typing import List, Dict, Any
 from src.rag.prompt import build_rag_prompt
 from utils.reRank import rerank_result, ReRank
 from src.userQuery.ai_handler import call_groq
-from db.qdrant_client import search_similar
+from db.QDRANT.qdrant_client import search_similar
 from src.userQuery.embedding import embed_query
 
 

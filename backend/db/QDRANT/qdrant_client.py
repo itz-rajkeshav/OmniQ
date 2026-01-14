@@ -1,6 +1,8 @@
 from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue, PayloadSchemaType
 from uuid import uuid4
 from .connectDB import client
+from db.supabase.connectDB import get_db
+from db.supabase.crud import upsert_user_source, delete_user_source as delete_supabase_source
 
 collection_name = "documents"
 
@@ -45,8 +47,7 @@ def check_collection(vector_size: int = 384 , collection_name:str = "documents" 
             "message":str(e)
         }
 
-def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list):
-  
+def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list, source_type: str = "document"):
     collection_info = check_collection(vector_size=384)
     
     if not collection_info:
@@ -73,6 +74,12 @@ def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list
         )
         
         points = scroll_result[0] if scroll_result else []
+        
+        try:
+            with get_db() as db:
+                upsert_user_source(db, user_id, file_id, source_type)
+        except Exception as e:
+            print(f"Warning: Could not update Supabase: {e}")
         
         return {
             "status": "success",
@@ -115,6 +122,13 @@ def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list
         
         print(f"Upserted {len(points)} points to collection '{collection_name}'")
         
+        # ✅ INSERT INTO SUPABASE - Track the user source
+        try:
+            with get_db() as db:
+                user_source, is_new = upsert_user_source(db, user_id, file_id, source_type)
+                print(f"{'Created' if is_new else 'Updated'} user_source in Supabase: {user_source}")
+        except Exception as e:
+            print(f"Warning: Qdrant upsert succeeded but Supabase insert failed: {e}")
         return {
             "status": "success",
             "user_id": user_id,
@@ -199,7 +213,8 @@ def check_if_file_exists(user_id: str, file_id: str):
         print(f"Error checking file existence: {e}")
         return False
 
-def delete_user_file(user_id:str,file_id:str):
+def delete_user_file(user_id: str, file_id: str):
+    """Delete a file from Qdrant and remove tracking from Supabase"""
     try:
         client.delete(
             collection_name=collection_name,
@@ -216,12 +231,22 @@ def delete_user_file(user_id:str,file_id:str):
                 ]
             )
         )
-        return{
-          "status": "success",
+        
+        # ✅ ALSO DELETE FROM SUPABASE
+        try:
+            with get_db() as db:
+                deleted = delete_supabase_source(db, user_id, file_id)
+                if deleted:
+                    print(f"Deleted user_source from Supabase: user={user_id}, file={file_id}")
+        except Exception as e:
+            print(f"Warning: Qdrant delete succeeded but Supabase delete failed: {e}")
+        
+        return {
+            "status": "success",
             "message": f"Deleted file {file_id} for user {user_id}"
-         }
+        }
     except Exception as e:
-            return {
+        return {
             "status": "error",
             "message": str(e)
-            }
+        }

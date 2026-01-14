@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException , Body
+from fastapi import APIRouter, HTTPException, Body
 from pydantic import BaseModel
 from pathlib import Path
 from .embedding import embed_document
-from db.QDRANT.qdrant_client import check_collection, upsert_embeddings , search_similar
+from db.QDRANT.qdrant_client import check_collection, upsert_embeddings, search_similar
+from db.supabase.connectDB import get_db, engine
+from db.supabase.crud.user_source_crud import upsert_user_source
 
 router = APIRouter()
 
@@ -53,12 +55,31 @@ async def create_collection(
 @router.post("/embeddings/upsert")
 async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
     try:
+        # Upsert embeddings to Qdrant
         result = upsert_embeddings(
             user_id=req.user_id,
             file_id=req.file_id,
             chunks=req.chunks,
             embeddings=req.embeddings
         )
+        
+        if engine is not None:
+            try:
+                with get_db() as db:
+                    user_source, is_new = upsert_user_source(
+                        db=db,
+                        user_id=req.user_id,
+                        source_id=req.file_id,
+                        source_type="document"
+                    )
+                    result["supabase_status"] = "created" if is_new else "updated"
+                    result["supabase_record_id"] = user_source.id
+            except Exception as db_error:
+                result["supabase_status"] = "failed"
+                result["supabase_error"] = str(db_error)
+        else:
+            result["supabase_status"] = "not_configured"
+        
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

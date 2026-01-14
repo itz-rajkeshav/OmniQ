@@ -7,8 +7,10 @@ from src.pdf.embedding.route import router as embedding_router
 from db.QDRANT.connectDB import client
 from src.userQuery.route import router as QueryEmbedding_router
 from src.rag.route import router as rag_router
+from db.supabase.init_db import init_database
 
 
+init_database()
 app = FastAPI()
 
 app.add_middleware(

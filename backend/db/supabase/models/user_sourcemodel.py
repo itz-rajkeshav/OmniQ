@@ -14,6 +14,7 @@ class UserSource(Base):
         SQLEnum("url", "document", "database", name="source_type_enum"),
         nullable=False
     )
+    source_title=Column(String,nullable=False,index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     

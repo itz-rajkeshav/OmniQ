@@ -22,7 +22,7 @@ async def upload_pdf(file: UploadFile = File(...)):
     await file.close()
     
     file_id = hashlib.sha256(contents).hexdigest()[:6]
-
+    
     for existing_file in UPLOAD_DIR.iterdir():
         if existing_file.is_file() and existing_file.suffix == ".pdf":
             existing_file.unlink()

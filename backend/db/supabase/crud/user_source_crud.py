@@ -3,10 +3,11 @@ from ..models.user_sourcemodel import UserSource
 from datetime import datetime
 
 
-def create_user_source(db: Session, user_id: str, source_id: str, source_type: str = "document"):
+def create_user_source(db: Session, user_id: str, source_id: str, source_title:str, source_type: str = "document"):
     user_source = UserSource(
         user_id=user_id,
         source_id=source_id,
+        source_title=source_title,
         source_type=source_type
     )
     db.add(user_source)
@@ -15,10 +16,11 @@ def create_user_source(db: Session, user_id: str, source_id: str, source_type: s
     return user_source
 
 
-def get_user_source(db: Session, user_id: str, source_id: str):
+def get_user_source(db: Session, user_id: str, source_id: str, source_title:str):
     return db.query(UserSource).filter(
         UserSource.user_id == user_id,
-        UserSource.source_id == source_id
+        UserSource.source_id == source_id,
+        UserSource.source_title == source_title
     ).first()
 
 
@@ -27,8 +29,8 @@ def get_user_sources(db: Session, user_id: str):
     return db.query(UserSource).filter(UserSource.user_id == user_id).all()
 
 
-def delete_user_source(db: Session, user_id: str, source_id: str):
-    source = get_user_source(db, user_id, source_id)
+def delete_user_source(db: Session, user_id: str, source_id: str, source_title:str):
+    source = get_user_source(db, user_id, source_id, source_title)
     if source:
         db.delete(source)
         db.commit()
@@ -36,16 +38,8 @@ def delete_user_source(db: Session, user_id: str, source_id: str):
     return False
 
 
-def upsert_user_source(db: Session, user_id: str, source_id: str, source_type: str = "document"):
-    """
-    Create or update a user source entry.
-    If exists, updates the updated_at timestamp.
-    If doesn't exist, creates a new entry.
-    
-    Returns:
-        tuple: (UserSource, is_new)
-    """
-    existing = get_user_source(db, user_id, source_id)
+def upsert_user_source(db: Session, user_id: str, source_id: str, source_title:str, source_type: str = "document"):
+    existing = get_user_source(db, user_id, source_id, source_title)
     
     if existing:
         existing.updated_at = datetime.utcnow()
@@ -53,5 +47,5 @@ def upsert_user_source(db: Session, user_id: str, source_id: str, source_type: s
         db.refresh(existing)
         return existing, False
     else:
-        new_source = create_user_source(db, user_id, source_id, source_type)
+        new_source = create_user_source(db, user_id, source_id, source_title, source_type)
         return new_source, True

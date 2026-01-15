@@ -1,9 +1,10 @@
+from re import S
 from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue, PayloadSchemaType
 from uuid import uuid4
 from .connectDB import client
 from db.supabase.connectDB import get_db
 from db.supabase.crud import upsert_user_source, delete_user_source as delete_supabase_source
-
+from db.supabase.models.user_sourcemodel import UserSource
 collection_name = "documents"
 
 def check_collection(vector_size: int = 384 , collection_name:str = "documents" ):
@@ -47,7 +48,7 @@ def check_collection(vector_size: int = 384 , collection_name:str = "documents" 
             "message":str(e)
         }
 
-def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list, source_type: str = "document"):
+def upsert_embeddings(user_id: str, file_id: str, source_title:str, chunks: list, embeddings: list, source_type: str = "document"):
     collection_info = check_collection(vector_size=384)
     
     if not collection_info:
@@ -77,7 +78,7 @@ def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list
         
         try:
             with get_db() as db:
-                upsert_user_source(db, user_id, file_id, source_type)
+                upsert_user_source(db, user_id, file_id, source_title, source_type)
         except Exception as e:
             print(f"Warning: Could not update Supabase: {e}")
         
@@ -122,10 +123,9 @@ def upsert_embeddings(user_id: str, file_id: str, chunks: list, embeddings: list
         
         print(f"Upserted {len(points)} points to collection '{collection_name}'")
         
-        # ✅ INSERT INTO SUPABASE - Track the user source
         try:
             with get_db() as db:
-                user_source, is_new = upsert_user_source(db, user_id, file_id, source_type)
+                user_source, is_new = upsert_user_source(db, user_id, file_id, source_title, source_type)
                 print(f"{'Created' if is_new else 'Updated'} user_source in Supabase: {user_source}")
         except Exception as e:
             print(f"Warning: Qdrant upsert succeeded but Supabase insert failed: {e}")
@@ -181,6 +181,8 @@ def search_similar(user_id: str, user_query_vector: list, limit: int = 4):
         print(f"Error searching: {e}")
         raise e
     
+# def search_similar_by_specific_source(user_id:str,source_type:str)    
+    
 def check_if_file_exists(user_id: str, file_id: str):
 
     try:
@@ -213,8 +215,16 @@ def check_if_file_exists(user_id: str, file_id: str):
         print(f"Error checking file existence: {e}")
         return False
 
-def delete_user_file(user_id: str, file_id: str):
-    """Delete a file from Qdrant and remove tracking from Supabase"""
+def delete_user_file(user_id: str, source_title:str):
+
+    file_id = get_source_id_by_title(user_id,source_title)
+
+    if not file_id:
+        return {
+            "status": "error",
+            "message": "file not found"
+        }
+
     try:
         client.delete(
             collection_name=collection_name,
@@ -227,12 +237,11 @@ def delete_user_file(user_id: str, file_id: str):
                     FieldCondition(
                         key="file_id",
                         match=MatchValue(file_id)
-                    )
+                    ),
                 ]
             )
         )
         
-        # ✅ ALSO DELETE FROM SUPABASE
         try:
             with get_db() as db:
                 deleted = delete_supabase_source(db, user_id, file_id)
@@ -250,3 +259,14 @@ def delete_user_file(user_id: str, file_id: str):
             "status": "error",
             "message": str(e)
         }
+
+def get_source_id_by_title(db, user_id: str, source_title: str):
+    result = (
+        db.query(UserSource)
+        .filter(
+            UserSource.user_id == user_id,
+            UserSource.source_title == source_title
+        )
+        .first()
+    )
+    return result.file_id if result else None

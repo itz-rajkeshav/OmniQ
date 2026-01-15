@@ -21,6 +21,7 @@ class CollectionRequest(BaseModel):
 class UpsertEmbeddingsRequest(BaseModel):
     user_id: str
     file_id: str
+    file_title: str
     chunks: list
     embeddings: list
 
@@ -59,6 +60,7 @@ async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
         result = upsert_embeddings(
             user_id=req.user_id,
             file_id=req.file_id,
+            source_title=req.file_title,
             chunks=req.chunks,
             embeddings=req.embeddings
         )
@@ -70,6 +72,7 @@ async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
                         db=db,
                         user_id=req.user_id,
                         source_id=req.file_id,
+                        source_title=req.file_title,
                         source_type="document"
                     )
                     result["supabase_status"] = "created" if is_new else "updated"

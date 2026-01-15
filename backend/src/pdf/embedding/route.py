@@ -20,14 +20,17 @@ class CollectionRequest(BaseModel):
 
 class UpsertEmbeddingsRequest(BaseModel):
     user_id: str
-    file_id: str
+    source_id: str
     file_title: str
     chunks: list
     embeddings: list
+    source_type: str = "pdf"  
 
 class SearchSimilarRequest(BaseModel):
-    user_id:str
-    user_query_vector:list
+    user_id: str
+    user_query_vector: list
+    limit: int = 4
+    source_type: str = None  
 
 
 @router.post("/embed/pdf")
@@ -56,32 +59,15 @@ async def create_collection(
 @router.post("/embeddings/upsert")
 async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
     try:
-        # Upsert embeddings to Qdrant
+        # Upsert embeddings to Qdrant with transaction-like behavior
         result = upsert_embeddings(
             user_id=req.user_id,
-            file_id=req.file_id,
+            source_id=req.source_id,
             source_title=req.file_title,
             chunks=req.chunks,
-            embeddings=req.embeddings
+            embeddings=req.embeddings,
+            source_type=req.source_type 
         )
-        
-        if engine is not None:
-            try:
-                with get_db() as db:
-                    user_source, is_new = upsert_user_source(
-                        db=db,
-                        user_id=req.user_id,
-                        source_id=req.file_id,
-                        source_title=req.file_title,
-                        source_type="document"
-                    )
-                    result["supabase_status"] = "created" if is_new else "updated"
-                    result["supabase_record_id"] = user_source.id
-            except Exception as db_error:
-                result["supabase_status"] = "failed"
-                result["supabase_error"] = str(db_error)
-        else:
-            result["supabase_status"] = "not_configured"
         
         return result
     except Exception as e:
@@ -90,13 +76,15 @@ async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
 # not to call specifically it will be call by the pipeline 
 
 @router.post("/search/similar")
-async def searchSimilar(req:SearchSimilarRequest):
+async def searchSimilar(req: SearchSimilarRequest):
     try:
         result = search_similar(
             user_id=req.user_id,
-            user_query_vector=req.user_query_vector
+            user_query_vector=req.user_query_vector,
+            limit=req.limit,
+            source_type=req.source_type
         )
         return result
     except Exception as e:
-        raise HTTPException(status_code=500,detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e))
 

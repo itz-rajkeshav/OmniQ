@@ -9,9 +9,9 @@ class UserSource(Base):
     
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(String, nullable=False, index=True)
-    source_id = Column(String, nullable=False, index=True)  # This is the file_id
+    source_id = Column(String, nullable=False, index=True) 
     source_type = Column(
-        SQLEnum("url", "document", "database", name="source_type_enum"),
+        SQLEnum("url", "pdf", "database", name="source_type_enum"),
         nullable=False
     )
     source_title=Column(String,nullable=False,index=True)

@@ -6,12 +6,13 @@ from db.QDRANT.qdrant_client import search_similar
 from src.userQuery.embedding import embed_query
 
 
-async def   rag_pipeline(
+async def rag_pipeline(
     query: str,
     user_id: str,
     top_k_search: int = 10,
     top_k_rerank: int = 3,
-    max_tokens: int = 1000
+    max_tokens: int = 1000,
+    source_type: str = None
 ) -> Dict[str, Any]:
     try:
         embedding_result = embed_query(query)
@@ -29,14 +30,16 @@ async def   rag_pipeline(
             search_results = search_similar(
                 user_id=user_id,
                 user_query_vector=query_vector,
-                limit=top_k_search
+                limit=top_k_search,
+                source_type=source_type
             )
             
             if not search_results:
+                source_msg = f" of type '{source_type}'" if source_type else ""
                 return {
                     "status": "error",
-                    "message": "No documents found in your knowledge base. Please upload documents first.",
-                    "answer": "I couldn't find any relevant documents to answer your question. Please upload some documents first."
+                    "message": f"No documents{source_msg} found in your knowledge base. Please upload documents first.",
+                    "answer": f"I couldn't find any relevant documents{source_msg} to answer your question. Please upload some documents first."
                 }
             
         except Exception as search_error:
@@ -91,7 +94,7 @@ async def   rag_pipeline(
             ],
             "sources": [
                 {
-                    "file_id": result["file_id"],
+                    "source_id": result["source_id"],
                     "chunk_index": result["chunk_index"],
                     "similarity_score": result["score"]
                 }

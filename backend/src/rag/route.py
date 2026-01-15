@@ -12,6 +12,7 @@ class RAGQueryRequest(BaseModel):
     top_k_search: int = 10
     top_k_rerank: int = 3
     max_tokens: int = 1000
+    source_type: Optional[str] = None  # "url", "pdf", or "database"
 
 
 class RAGQueryResponse(BaseModel):
@@ -37,6 +38,10 @@ async def rag_query(req: RAGQueryRequest):
         result = await rag_pipeline(
             query=req.query,
             user_id=req.user_id,
+            top_k_search=req.top_k_search,
+            top_k_rerank=req.top_k_rerank,
+            max_tokens=req.max_tokens,
+            source_type=req.source_type
         )
         
         return RAGQueryResponse(

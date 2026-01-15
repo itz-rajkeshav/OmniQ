@@ -3,7 +3,7 @@ from ..models.user_sourcemodel import UserSource
 from datetime import datetime
 
 
-def create_user_source(db: Session, user_id: str, source_id: str, source_title:str, source_type: str = "document"):
+def create_user_source(db: Session, user_id: str, source_id: str, source_title:str, source_type: str):
     user_source = UserSource(
         user_id=user_id,
         source_id=source_id,
@@ -38,7 +38,7 @@ def delete_user_source(db: Session, user_id: str, source_id: str, source_title:s
     return False
 
 
-def upsert_user_source(db: Session, user_id: str, source_id: str, source_title:str, source_type: str = "document"):
+def upsert_user_source(db: Session, user_id: str, source_id: str, source_title:str, source_type: str = "pdf"):
     existing = get_user_source(db, user_id, source_id, source_title)
     
     if existing:
@@ -49,3 +49,11 @@ def upsert_user_source(db: Session, user_id: str, source_id: str, source_title:s
     else:
         new_source = create_user_source(db, user_id, source_id, source_title, source_type)
         return new_source, True
+
+
+def get_source_ids_by_type(db: Session, user_id: str, source_type: str):
+    results = db.query(UserSource.source_id).filter(
+        UserSource.user_id == user_id,
+        UserSource.source_type == source_type
+    ).all()
+    return [result[0] for result in results]

@@ -12,7 +12,7 @@ class RAGQueryRequest(BaseModel):
     top_k_search: int = 10
     top_k_rerank: int = 3
     max_tokens: int = 1000
-    source_type: Optional[str] = None  # "url", "pdf", or "database"
+    source_type: Optional[str] = None 
 
 
 class RAGQueryResponse(BaseModel):

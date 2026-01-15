@@ -109,7 +109,6 @@ def upsert_embeddings(user_id: str, source_id: str, source_title:str, chunks: li
         if len(chunks) != len(embeddings):
             raise ValueError("mismatch in the chunks and embeddings")
         
-        # Step 1: Try Supabase first (if configured)
         supabase_user_source = None
         supabase_is_new = False
         
@@ -119,7 +118,6 @@ def upsert_embeddings(user_id: str, source_id: str, source_title:str, chunks: li
                     supabase_user_source, supabase_is_new = upsert_user_source(db, user_id, source_id, source_title, source_type)
                     print(f"{'Created' if supabase_is_new else 'Updated'} user_source in Supabase: {supabase_user_source}")
             except Exception as supabase_error:
-                # If Supabase fails, abort the entire operation
                 print(f"Supabase upsert failed: {supabase_error}")
                 return {
                     "status": "error",
@@ -128,7 +126,6 @@ def upsert_embeddings(user_id: str, source_id: str, source_title:str, chunks: li
                     "supabase_error": str(supabase_error)
                 }
         
-        # Step 2: Now try Qdrant (only if Supabase succeeded or is not configured)
         points = []
         for idx, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
             point_id = str(uuid4())
@@ -155,7 +152,6 @@ def upsert_embeddings(user_id: str, source_id: str, source_title:str, chunks: li
             
             print(f"Upserted {len(points)} points to collection '{collection_name}'")
             
-            # Both operations succeeded
             return {
                 "status": "success",
                 "user_id": user_id,
@@ -169,13 +165,11 @@ def upsert_embeddings(user_id: str, source_id: str, source_title:str, chunks: li
             }
             
         except Exception as qdrant_error:
-            # Qdrant failed, rollback Supabase if it was inserted
             print(f"Qdrant upsert failed: {qdrant_error}")
             
             if engine is not None and supabase_user_source:
                 try:
                     with get_db() as db:
-                        # Rollback: delete from Supabase if it was newly created
                         if supabase_is_new:
                             delete_supabase_source(db, user_id, source_id, source_title)
                             print(f"Rolled back Supabase record for user={user_id}, source={source_id}")

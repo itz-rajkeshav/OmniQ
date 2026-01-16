@@ -7,6 +7,7 @@ from src.pdf.embedding.route import router as embedding_router
 from db.QDRANT.connectDB import client
 from src.userQuery.route import router as QueryEmbedding_router
 from src.rag.route import router as rag_router
+from src.website.scraping.route import router as website_scraping_router
 from db.supabase.init_db import init_database
 
 
@@ -32,6 +33,7 @@ app.include_router(pdf_router)
 app.include_router(embedding_router)
 app.include_router(QueryEmbedding_router)
 app.include_router(rag_router)
+app.include_router(website_scraping_router)
 
 @app.get("/")
 def home():

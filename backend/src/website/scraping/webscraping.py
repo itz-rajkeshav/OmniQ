@@ -12,7 +12,7 @@ HEADERS = {
     "Connection": "keep-alive",
 }
 
-def scrape_website(url: str) -> str:
+def scrape_website(url: str) -> dict:
     response = requests.get(url, headers=HEADERS, timeout=10)
 
     if response.status_code != 200:
@@ -21,8 +21,16 @@ def scrape_website(url: str) -> str:
         )
 
     soup = BeautifulSoup(response.text, "html.parser")
+    
+    title_tag = soup.find("title")
+    title = title_tag.get_text(strip=True) if title_tag else url
 
     for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
 
-    return soup.get_text(separator=" ", strip=True)
+    text = soup.get_text(separator=" ", strip=True)
+    
+    return {
+        "title": title,
+        "text": text
+    }

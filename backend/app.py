@@ -9,6 +9,7 @@ from src.userQuery.route import router as QueryEmbedding_router
 from src.rag.route import router as rag_router
 from src.website.scraping.route import router as website_scraping_router
 from db.supabase.init_db import init_database
+from src.website.embedding.route import router as website_embedding_router
 
 
 init_database()
@@ -34,7 +35,7 @@ app.include_router(embedding_router)
 app.include_router(QueryEmbedding_router)
 app.include_router(rag_router)
 app.include_router(website_scraping_router)
-
+app.include_router(website_embedding_router, prefix="/website")
 @app.get("/")
 def home():
     return {"message": "Server started"}

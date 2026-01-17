@@ -6,6 +6,8 @@ from .connectDB import client
 from db.supabase.connectDB import get_db
 from db.supabase.crud import upsert_user_source, delete_user_source as delete_supabase_source, get_source_ids_by_type
 from db.supabase.models.user_sourcemodel import UserSource
+from db.supabase.connectDB import engine
+
 collection_name = "documents"
 
 def check_collection(vector_size: int = 384 , collection_name:str = "documents" ):
@@ -50,7 +52,6 @@ def check_collection(vector_size: int = 384 , collection_name:str = "documents" 
         }
 
 def upsert_embeddings(user_id: str, source_id: str, source_title:str, chunks: list, embeddings: list, source_type: str = "pdf"):
-    from db.supabase.connectDB import engine
     
     collection_info = check_collection(vector_size=384)
     

@@ -300,11 +300,11 @@ def delete_user_file(user_id: str, source_title:str):
                 must=[
                     FieldCondition(
                         key="user_id",
-                        match=MatchValue(user_id)
+                        match=MatchValue(value=user_id)
                     ),
                     FieldCondition(
                         key="source_id",
-                        match=MatchValue(source_id)
+                        match=MatchValue(value=source_id)
                     ),
                 ]
             )

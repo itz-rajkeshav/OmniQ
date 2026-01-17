@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Body
 from pydantic import BaseModel
 from pathlib import Path
 from .embedding import embed_document
-from db.QDRANT.qdrant_client import check_collection, upsert_embeddings, search_similar
+from db.QDRANT.qdrant_client import check_collection, upsert_embeddings, search_similar , delete_user_file
 from db.supabase.connectDB import get_db, engine
 from db.supabase.crud.user_source_crud import upsert_user_source
 
@@ -30,8 +30,11 @@ class SearchSimilarRequest(BaseModel):
     user_id: str
     user_query_vector: list
     limit: int = 4
-    source_type: str = None  
+    source_type: str = None 
 
+class DeleteUserFileRequest(BaseModel):
+    user_id: str
+    source_title:str
 
 @router.post("/embed/pdf")
 async def embed_by_id(req: EmbedRequest):
@@ -84,6 +87,14 @@ async def searchSimilar(req: SearchSimilarRequest):
             limit=req.limit,
             source_type=req.source_type
         )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/delete/source")
+async def delete_source(req: DeleteUserFileRequest):
+    try:
+        result = delete_user_file(user_id=req.user_id, source_title=req.source_title)
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

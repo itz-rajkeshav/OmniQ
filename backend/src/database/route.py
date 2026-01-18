@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from .mongoDBIngestor import MongoDBIngestor, ingest_mongodb
-from .postgressIngestor import ingest_postgres_db, DatabaseIngestor
+from .mongoDBIngestor import MongoDBIngestor, ingest_mongodb, delete_mongo_source
+from .postgressIngestor import ingest_postgres_db, DatabaseIngestor, delete_postgres_source
 from .embedding.mongodb_embedding import embed_mongodb_documents
 from .embedding.postgress_embedding import embed_postgress_documents
 from db.QDRANT.qdrant_client import upsert_embeddings
@@ -25,6 +25,14 @@ class UpsertPostgresEmbeddingsRequest(BaseModel):
     database_name: str
     table_name: str
     limit: int = 1000
+
+class DeletePostgresEmbeddingsRequest(BaseModel):
+    user_id: str
+    source_title:str
+
+class DeleteMongoEmbeddingsRequest(BaseModel):
+    user_id: str
+    source_title:str
 
 
 @router.post("/upload-mongo")
@@ -148,3 +156,11 @@ async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.delete("/delete/postgres")
+async def delete_postgres_embeddings(req: DeletePostgresEmbeddingsRequest):
+    return delete_postgres_source(user_id=req.user_id, source_title=req.source_title)
+
+@router.delete("/delete/mongo")
+async def delete_mongo_embeddings(req: DeleteMongoEmbeddingsRequest):
+    return delete_mongo_source(user_id=req.user_id, source_title=req.source_title)

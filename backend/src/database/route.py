@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from .mongoDBIngestor import MongoDBIngestor, ingest_mongodb
 from .postgressIngestor import ingest_postgres_db, DatabaseIngestor
 from .embedding.mongodb_embedding import embed_mongodb_documents
+from .embedding.postgress_embedding import embed_postgress_documents
 from db.QDRANT.qdrant_client import upsert_embeddings
 
 router = APIRouter()
@@ -13,6 +14,16 @@ class UpsertMongoEmbeddingsRequest(BaseModel):
     mongo_url: str
     database_name: str
     collection_name: str
+    limit: int = 1000
+    
+class UpsertPostgresEmbeddingsRequest(BaseModel):
+    user_id: str
+    database_username: str
+    database_password: str
+    database_host: str
+    database_port: int
+    database_name: str
+    table_name: str
     limit: int = 1000
 
 
@@ -96,3 +107,44 @@ async def upsert_mongo_embeddings(req: UpsertMongoEmbeddingsRequest):
 @router.post("/upload-postgres")
 async def upload_postgres(req: DatabaseIngestor):
     return ingest_postgres_db(req)
+
+@router.post("/embeddings/upsert-postgres")
+async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest):
+    try:
+        request = DatabaseIngestor(
+            database_name=req.database_name,
+            database_username=req.database_username,
+            database_password=req.database_password,
+            database_host=req.database_host,
+            database_port=req.database_port,
+            table_name=req.table_name,
+            limit=req.limit
+        )
+        documents = ingest_postgres_db(request)
+        if not documents:
+            raise HTTPException(
+                status_code=400,
+                detail="No documents found in the specified PostgreSQL table"
+            )
+        embedding_result = embed_postgress_documents(documents=documents, postgres_url= request,  database_name=req.database_name)
+        if not embedding_result.get("chunks") or not embedding_result.get("embeddings"):
+            raise HTTPException(
+                status_code=400,
+                detail="Failed to generate embeddings from PostgreSQL documents"
+            )
+        chunks = embedding_result.get("chunks", [])
+        embeddings = embedding_result.get("embeddings", [])
+        source_id = embedding_result.get("source_id")
+        source_title = f"{req.database_name}.{req.table_name}"
+        upsert_result = upsert_embeddings(user_id=req.user_id, source_id=source_id, source_title=source_title, chunks=chunks, embeddings=embeddings, source_type="database")
+        return {
+            "status": "success",
+            "message": "PostgreSQL data processed and uploaded successfully",
+            "source_id": source_id,
+            "source_title": source_title,
+            "document_count": embedding_result.get("document_count"),
+            "total_chunks": len(chunks),
+            "upsert_result": upsert_result
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

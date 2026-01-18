@@ -6,7 +6,8 @@ from .embedding.mongodb_embedding import embed_mongodb_documents
 from .embedding.postgress_embedding import embed_postgress_documents
 from db.QDRANT.qdrant_client import upsert_embeddings
 from db.supabase.auth.auth import verify_user
-
+from .mysqlIngestor import  delete_mysql_source, MySQLIngestor, ingest_mysql_db
+from .embedding.mysql_embedding import embed_mysql_documents
 router = APIRouter()
 
 
@@ -27,11 +28,22 @@ class UpsertPostgresEmbeddingsRequest(BaseModel):
     table_name: str
     limit: int = 1000
 
+class UpsertMySQLEmbeddingsRequest(BaseModel):
+    user_id: str
+    mysql_url: str
+    database_name: str
+    table_name: str
+    limit: int = 1000
+
 class DeletePostgresEmbeddingsRequest(BaseModel):
     user_id: str
     source_title:str
 
 class DeleteMongoEmbeddingsRequest(BaseModel):
+    user_id: str
+    source_title:str
+
+class DeleteMySQLEmbeddingsRequest(BaseModel):
     user_id: str
     source_title:str
 
@@ -158,6 +170,45 @@ async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest, user 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+@router.post("/embeddings/upsert-mysql")
+async def upsert_mysql_embeddings(req: UpsertMySQLEmbeddingsRequest, user = Depends(verify_user)):
+    try:
+        request = MySQLIngestor(
+            mysql_url=req.mysql_url,
+            database_name=req.database_name,
+            table_name=req.table_name,
+            limit=req.limit
+        )
+        documents = ingest_mysql_db(request)
+        if not documents:
+            raise HTTPException(
+                status_code=400,
+                detail="No documents found in the specified MySQL table"
+            )
+        embedding_result = embed_mysql_documents(documents=documents, mysql_url=request.mysql_url, database_name=request.database_name)
+        if not embedding_result.get("chunks") or not embedding_result.get("embeddings"):
+            raise HTTPException(
+                status_code=400,
+                detail="Failed to generate embeddings from MySQL documents"
+            )
+        chunks = embedding_result.get("chunks", [])
+        embeddings = embedding_result.get("embeddings", [])
+        source_id = embedding_result.get("source_id")
+        source_title = f"{req.database_name}.{req.table_name}"
+        upsert_result = upsert_embeddings(user_id=req.user_id, source_id=source_id, source_title=source_title, chunks=chunks, embeddings=embeddings, source_type="database")
+        return {
+            "status": "success",
+            "message": "MySQL data processed and uploaded successfully",
+            "source_id": source_id,
+            "source_title": source_title,
+            "document_count": embedding_result.get("document_count"),
+            "total_chunks": len(chunks),
+            "upsert_result": upsert_result
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.delete("/delete/postgres")
 async def delete_postgres_embeddings(req: DeletePostgresEmbeddingsRequest, user = Depends(verify_user)):
     return delete_postgres_source(user_id=req.user_id, source_title=req.source_title)
@@ -165,3 +216,7 @@ async def delete_postgres_embeddings(req: DeletePostgresEmbeddingsRequest, user 
 @router.delete("/delete/mongo")
 async def delete_mongo_embeddings(req: DeleteMongoEmbeddingsRequest, user = Depends(verify_user)):
     return delete_mongo_source(user_id=req.user_id, source_title=req.source_title)
+
+@router.delete("/delete/mysql")
+async def delete_mysql_embeddings(req: DeleteMySQLEmbeddingsRequest, user = Depends(verify_user)):
+    return delete_mysql_source(user_id=req.user_id, source_title=req.source_title)

@@ -10,7 +10,9 @@ from src.rag.route import router as rag_router
 from src.website.scraping.route import router as website_scraping_router
 from db.supabase.init_db import init_database
 from src.website.embedding.route import router as website_embedding_router
-from src.csv.route import router as database_router
+from src.csv.route import router as csv_router
+from src.database.route import router as database_router
+
 
 
 init_database()
@@ -37,6 +39,7 @@ app.include_router(QueryEmbedding_router)
 app.include_router(rag_router)
 app.include_router(website_scraping_router)
 app.include_router(website_embedding_router, prefix="/website")
+app.include_router(csv_router, prefix="/csv")
 app.include_router(database_router, prefix="/database")
 @app.get("/")
 def home():

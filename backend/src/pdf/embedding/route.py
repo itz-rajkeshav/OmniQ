@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException, Body
+from fastapi import APIRouter, HTTPException, Body, Depends
 from pydantic import BaseModel
 from pathlib import Path
 from .embedding import embed_document
 from db.QDRANT.qdrant_client import check_collection, upsert_embeddings, search_similar , delete_user_file
 from db.supabase.connectDB import get_db, engine
 from db.supabase.crud.user_source_crud import upsert_user_source
+from db.supabase.auth.auth import verify_user
 
 router = APIRouter()
 
@@ -37,7 +38,7 @@ class DeleteUserFileRequest(BaseModel):
     source_title:str
 
 @router.post("/embed/pdf")
-async def embed_by_id(req: EmbedRequest):
+async def embed_by_id(req: EmbedRequest, user = Depends(verify_user)):
     try:
         result = embed_document(req.file_id)
         return result
@@ -60,7 +61,7 @@ async def create_collection(
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/embeddings/upsert")
-async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
+async def upsert_embeddings_route(req: UpsertEmbeddingsRequest, user = Depends(verify_user)):
     try:
         # Upsert embeddings to Qdrant with transaction-like behavior
         result = upsert_embeddings(
@@ -79,7 +80,7 @@ async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
 # not to call specifically it will be call by the pipeline 
 
 @router.post("/search/similar")
-async def searchSimilar(req: SearchSimilarRequest):
+async def searchSimilar(req: SearchSimilarRequest, user = Depends(verify_user)):
     try:
         result = search_similar(
             user_id=req.user_id,
@@ -92,7 +93,7 @@ async def searchSimilar(req: SearchSimilarRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/delete/source")
-async def delete_source(req: DeleteUserFileRequest):
+async def delete_source(req: DeleteUserFileRequest, user = Depends(verify_user)):
     try:
         result = delete_user_file(user_id=req.user_id, source_title=req.source_title)
         return result

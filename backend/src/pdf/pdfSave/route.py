@@ -1,8 +1,9 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from pathlib import Path
 from uuid import uuid4
 import hashlib
 from utils.docSplitter import split_and_save
+from db.supabase.auth.auth import verify_user
 
 router = APIRouter()
 
@@ -11,7 +12,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @router.post("/upload/pdf")
-async def upload_pdf(file: UploadFile = File(...)):
+async def upload_pdf(file: UploadFile = File(...), user = Depends(verify_user)):
     if file.content_type != "application/pdf":
         raise HTTPException(
             status_code=400,

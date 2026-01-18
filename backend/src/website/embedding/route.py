@@ -1,8 +1,9 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from .embedding import embed_website
 from db.QDRANT.qdrant_client import upsert_embeddings
 from ..scraping.webscraping import scrape_website
+from db.supabase.auth.auth import verify_user
 import hashlib
 
 router = APIRouter()
@@ -25,7 +26,7 @@ async def embedWebsite(req: EmbedWebsiteRequset):
         raise HTTPException(status_code = 500, detail = str(e))
 
 @router.post("/embeddings/upsert")
-async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
+async def upsert_embeddings_route(req: UpsertEmbeddingsRequest, user = Depends(verify_user)):
     try:
         source_id = hashlib.md5(req.url.encode()).hexdigest()
         

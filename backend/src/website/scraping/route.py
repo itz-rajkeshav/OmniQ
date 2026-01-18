@@ -1,7 +1,8 @@
 from requests import status_codes
-from fastapi import APIRouter,HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from .webscraping import scrape_website
+from db.supabase.auth.auth import verify_user
 
 router = APIRouter()
 
@@ -10,7 +11,7 @@ class ScrapeWebsiteRequest(BaseModel):
 
 # not to call it specifically it will be handle by the upsert embedding
 @router.post("/scrape/website")
-async def scrapeWebsite(req: ScrapeWebsiteRequest):
+async def scrapeWebsite(req: ScrapeWebsiteRequest, user = Depends(verify_user)):
     try:
         result = scrape_website(req.url)
         return {

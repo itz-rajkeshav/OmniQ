@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from .mongoDBIngestor import MongoDBIngestor, ingest_mongodb, delete_mongo_source
 from .postgressIngestor import ingest_postgres_db, DatabaseIngestor, delete_postgres_source
 from .embedding.mongodb_embedding import embed_mongodb_documents
 from .embedding.postgress_embedding import embed_postgress_documents
 from db.QDRANT.qdrant_client import upsert_embeddings
+from db.supabase.auth.auth import verify_user
 
 router = APIRouter()
 
@@ -36,7 +37,7 @@ class DeleteMongoEmbeddingsRequest(BaseModel):
 
 
 @router.post("/upload-mongo")
-async def upload_mongo(req: MongoDBIngestor):
+async def upload_mongo(req: MongoDBIngestor, user = Depends(verify_user)):
     try:
         documents = ingest_mongodb(req)
         return {
@@ -44,13 +45,13 @@ async def upload_mongo(req: MongoDBIngestor):
             "message": "MongoDB data ingested successfully",
             "document_count": len(documents),
             "documents": documents
-        }
+              }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 # direct call it for all mongo db stuff
 @router.post("/embeddings/upsert-mongo")
-async def upsert_mongo_embeddings(req: UpsertMongoEmbeddingsRequest):
+async def upsert_mongo_embeddings(req: UpsertMongoEmbeddingsRequest, user = Depends(verify_user)):
 
     try:
         request = MongoDBIngestor(
@@ -113,11 +114,11 @@ async def upsert_mongo_embeddings(req: UpsertMongoEmbeddingsRequest):
     
     
 @router.post("/upload-postgres")
-async def upload_postgres(req: DatabaseIngestor):
+async def upload_postgres(req: DatabaseIngestor, user = Depends(verify_user)):
     return ingest_postgres_db(req)
 
 @router.post("/embeddings/upsert-postgres")
-async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest):
+async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest, user = Depends(verify_user)):
     try:
         request = DatabaseIngestor(
             database_name=req.database_name,
@@ -158,9 +159,9 @@ async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.delete("/delete/postgres")
-async def delete_postgres_embeddings(req: DeletePostgresEmbeddingsRequest):
+async def delete_postgres_embeddings(req: DeletePostgresEmbeddingsRequest, user = Depends(verify_user)):
     return delete_postgres_source(user_id=req.user_id, source_title=req.source_title)
 
 @router.delete("/delete/mongo")
-async def delete_mongo_embeddings(req: DeleteMongoEmbeddingsRequest):
+async def delete_mongo_embeddings(req: DeleteMongoEmbeddingsRequest, user = Depends(verify_user)):
     return delete_mongo_source(user_id=req.user_id, source_title=req.source_title)

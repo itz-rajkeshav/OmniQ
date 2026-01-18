@@ -1,7 +1,8 @@
 from typing import Optional,Dict,List
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from .pipeline import rag_pipeline
+from db.supabase.auth.auth import verify_user
 
 router = APIRouter()
 
@@ -27,7 +28,7 @@ class RAGQueryResponse(BaseModel):
 
 
 @router.post("/rag/query")
-async def rag_query(req: RAGQueryRequest):
+async def rag_query(req: RAGQueryRequest, user = Depends(verify_user)):
     if not req.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty")
     

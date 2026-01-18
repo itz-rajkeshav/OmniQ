@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from pydantic import BaseModel
 from pathlib import Path
 import hashlib
@@ -6,6 +6,7 @@ import json
 from .embedding.csv_embedding import embed_document
 from db.QDRANT.qdrant_client import upsert_embeddings
 from utils.docSplitter import UPLOAD_DIR, split_and_save
+from db.supabase.auth.auth import verify_user
 
 router = APIRouter()
 
@@ -80,8 +81,7 @@ def _get_original_filename(file_id: str) -> str:
 
 
 @router.post("/upload/csv")
-async def upload_csv(file: UploadFile = File(...)):
-    """Upload a CSV file and save it"""
+async def upload_csv(file: UploadFile = File(...), user = Depends(verify_user)):
     upload_result = await _process_csv_upload(file)
     
     return {
@@ -91,8 +91,7 @@ async def upload_csv(file: UploadFile = File(...)):
 
 
 @router.post("/embed/csv")
-async def embed_csv(file: UploadFile = File(...)):
-    """Upload and embed a CSV file in one step"""
+async def embed_csv(file: UploadFile = File(...), user = Depends(verify_user)):
     try:
         upload_result = await _process_csv_upload(file)
         
@@ -117,7 +116,7 @@ async def embed_csv(file: UploadFile = File(...)):
 
 
 @router.post("/embeddings/upsert")
-async def upsert_embeddings_route(req: UpsertEmbeddingsRequest):
+async def upsert_embeddings_route(req: UpsertEmbeddingsRequest, user = Depends(verify_user)):
     try:
         embedding_result = embed_document(req.file_id)
         

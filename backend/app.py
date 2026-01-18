@@ -12,6 +12,7 @@ from db.supabase.init_db import init_database
 from src.website.embedding.route import router as website_embedding_router
 from src.csv.route import router as csv_router
 from src.database.route import router as database_router
+from db.supabase.auth.route import router as auth_router
 
 
 
@@ -33,6 +34,7 @@ async def custom_middleware(request: Request, call_next):
     response = await call_next(request)
     return response
 
+app.include_router(auth_router)
 app.include_router(pdf_router)
 app.include_router(embedding_router)
 app.include_router(QueryEmbedding_router)

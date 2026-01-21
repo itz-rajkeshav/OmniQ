@@ -36,7 +36,7 @@ export default function HeroPage() {
 
       <div className="absolute inset-0 z-0">
         <Ballpit
-          count={60}
+          count={50}
           gravity={0.12}
           friction={0.9975}
           wallBounce={0.95}

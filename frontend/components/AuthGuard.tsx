@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useAuth } from "../hooks/useAuth";
+import Loader from "./Loader";
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -42,7 +43,7 @@ export function AuthGuard({ children, redirectTo = "/heroPage" }: AuthGuardProps
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Loading..</div>
+        <Loader/>
       </div>
     );
   }

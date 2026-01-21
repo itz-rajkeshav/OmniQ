@@ -1,9 +1,29 @@
 "use client";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import Ballpit from "../../components/Ballpit";
 import { Lightbulb, Blocks, Shield } from "lucide-react";
-import Button from "../../components/SignInButton"
+import Button from "../../components/SignInButton";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
 export default function HeroPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === "authenticated" && session) {
+      router.push("/dashboard");
+    }
+  }, [session, status, router]);
+
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-xl">Loading...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen relative overflow-hidden">
       <div className="absolute top-10 left-4 sm:top-8 sm:left-8 md:top-12 md:left-12 z-20">
@@ -35,10 +55,12 @@ export default function HeroPage() {
               <span className="text-foreground font-bold">OmniQ</span> finds
               answers across all your sources — instantly.
             </p>
-            <Button className="bg-primary text-primary-foreground px-6 sm:px-8  sm:py-3 rounded-full text-base sm:text-lg font-semibold hover:opacity-90 transition-opacity"
-            onClick={()=>{
-              signIn("google")
-            }}>
+            <Button
+              className="bg-primary text-primary-foreground w-40 h-20 rounded-full text-base sm:text-lg font-semibold hover:opacity-90 transition-opacity"
+              onClick={() => {
+                signIn("google", { callbackUrl: "/dashboard" });
+              }}
+            >
               Sign In
             </Button>
             <p className="text-sm text-muted-foreground mt-6">

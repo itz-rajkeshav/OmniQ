@@ -25,11 +25,16 @@ class GoogleAuthRequest(BaseModel):
 
 def verify_google_token(token: str):
     try:
+        google_client_id = os.getenv("GOOGLE_CLIENT_ID")
+        if not google_client_id:
+            raise HTTPException(status_code=500, detail="GOOGLE_CLIENT_ID not configured in backend")
+        
         idinfo = id_token.verify_oauth2_token(
             token, 
             requests.Request(), 
-            os.getenv("GOOGLE_CLIENT_ID")
+            google_client_id
         )
+        
         
         return {
             "email": idinfo.get("email"),
@@ -65,12 +70,14 @@ def verify_jwt_token(token: str):
 def authenticate_google_user(id_token_str: str, email: str, name: str = None):
     try:
         google_user = verify_google_token(id_token_str)
-        
+
         result = supabase.table("users").select("*").eq("email", google_user["email"]).execute()
         
         if len(result.data) > 0:
             user = result.data[0]
-            user_id = user["id"]
+            user_id = user["id"]            
+            jwt_token = create_jwt_token(user_id, google_user["email"], google_user.get("name"))
+            
             return {
                 "user":{
                     "id": user_id,
@@ -78,7 +85,7 @@ def authenticate_google_user(id_token_str: str, email: str, name: str = None):
                     "name": google_user.get("name"),
                     "picture": google_user.get("picture"),
                 },
-                "token": create_jwt_token(user_id, google_user["email"], google_user.get("name")),
+                "token": jwt_token,
                 "verified": True
             }
         else:
@@ -91,7 +98,7 @@ def authenticate_google_user(id_token_str: str, email: str, name: str = None):
             insert_result = supabase.table("users").insert(new_user).execute()
             user_id = insert_result.data[0]["id"]
         
-        jwt_token = create_jwt_token(user_id, google_user["email"])
+        jwt_token = create_jwt_token(user_id, google_user["email"], google_user.get("name"))
         
         return {
             "user": {
@@ -104,7 +111,7 @@ def authenticate_google_user(id_token_str: str, email: str, name: str = None):
             "verified": True
         }
     except Exception as e:
-        raise HTTPException(status_code=401, detail=str(e))
+        raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
 
 def verify_user(authorization: str = Header(...)):
     if not authorization.startswith("Bearer "):

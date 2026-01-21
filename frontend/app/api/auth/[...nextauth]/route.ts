@@ -53,7 +53,8 @@ export const authOptions: NextAuthOptions = {
 
             if (response.ok) {
               const data = await response.json();
-              extendedToken.backendToken = data.token;  
+              extendedToken.backendToken = data.token;
+              // console.log("Extended token:", extendedToken);
             }
           } catch (error) {
             console.error("Failed to authenticate with backend:", error);

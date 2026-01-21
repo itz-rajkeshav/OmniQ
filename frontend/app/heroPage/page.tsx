@@ -1,7 +1,8 @@
 "use client";
+import { signIn } from "next-auth/react";
 import Ballpit from "../../components/Ballpit";
 import { Lightbulb, Blocks, Shield } from "lucide-react";
-
+import Button from "../../components/SignInButton"
 export default function HeroPage() {
   return (
     <div className="min-h-screen relative overflow-hidden">
@@ -34,9 +35,12 @@ export default function HeroPage() {
               <span className="text-foreground font-bold">OmniQ</span> finds
               answers across all your sources — instantly.
             </p>
-            <button className="bg-primary text-primary-foreground px-6 sm:px-8 py-2.5 sm:py-3 rounded-full text-base sm:text-lg font-semibold hover:opacity-90 transition-opacity">
+            <Button className="bg-primary text-primary-foreground px-6 sm:px-8  sm:py-3 rounded-full text-base sm:text-lg font-semibold hover:opacity-90 transition-opacity"
+            onClick={()=>{
+              signIn("google")
+            }}>
               Sign In
-            </button>
+            </Button>
             <p className="text-sm text-muted-foreground mt-6">
               Your knowledge. One AI assistant.
             </p>

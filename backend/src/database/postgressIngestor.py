@@ -6,28 +6,12 @@ from db.supabase.crud.user_source_crud import delete_user_source
 from db.supabase.connectDB import get_db_session
 
 class DatabaseIngestor(BaseModel):
-    database_name: str
-    database_username: str
-    database_password: str
-    database_host: str
-    database_port: int
+    postgress_url: str
     table_name: str
     limit: int = 1000  
 
-
-def get_engine(req: DatabaseIngestor):
-    database_url = (
-        f"postgresql+psycopg2://{req.database_username}:"
-        f"{req.database_password}@"
-        f"{req.database_host}:"
-        f"{req.database_port}/"
-        f"{req.database_name}"
-    )
-    return create_engine(database_url)
-
-
 def ingest_postgres_db(req: DatabaseIngestor) -> List[Any]:
-    engine = get_engine(req)
+    engine = create_engine(req.postgress_url)
 
     query = text(f'''
         SELECT *
@@ -67,7 +51,7 @@ def delete_supabase_source(user_id: str, source_title: str):
         db.close()
     return {
         "status": "success",
-        "message": "Supabase source deleted successfully"
+        "message": "Supabase source deleted successfully"   
     }
 
 def delete_qdrant_source(user_id: str, source_title: str):

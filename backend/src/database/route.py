@@ -8,6 +8,7 @@ from db.QDRANT.qdrant_client import upsert_embeddings
 from db.supabase.auth.auth import verify_user
 from .mysqlIngestor import  delete_mysql_source, MySQLIngestor, ingest_mysql_db
 from .embedding.mysql_embedding import embed_mysql_documents
+from sqlalchemy.engine.url import make_url
 router = APIRouter()
 
 
@@ -20,11 +21,7 @@ class UpsertMongoEmbeddingsRequest(BaseModel):
     
 class UpsertPostgresEmbeddingsRequest(BaseModel):
     user_id: str
-    database_username: str
-    database_password: str
-    database_host: str
-    database_port: int
-    database_name: str
+    postgress_url: str
     table_name: str
     limit: int = 1000
 
@@ -133,11 +130,7 @@ async def upload_postgres(req: DatabaseIngestor, user = Depends(verify_user)):
 async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest, user = Depends(verify_user)):
     try:
         request = DatabaseIngestor(
-            database_name=req.database_name,
-            database_username=req.database_username,
-            database_password=req.database_password,
-            database_host=req.database_host,
-            database_port=req.database_port,
+            postgress_url=req.postgress_url,
             table_name=req.table_name,
             limit=req.limit
         )
@@ -147,7 +140,10 @@ async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest, user 
                 status_code=400,
                 detail="No documents found in the specified PostgreSQL table"
             )
-        embedding_result = embed_postgress_documents(documents=documents, postgres_url= request,  database_name=req.database_name)
+        url = make_url(req.postgress_url)
+        database_name = url.database
+
+        embedding_result = embed_postgress_documents(documents=documents, postgres_url= request,  database_name=database_name)
         if not embedding_result.get("chunks") or not embedding_result.get("embeddings"):
             raise HTTPException(
                 status_code=400,
@@ -156,7 +152,7 @@ async def upsert_postgres_embeddings(req: UpsertPostgresEmbeddingsRequest, user 
         chunks = embedding_result.get("chunks", [])
         embeddings = embedding_result.get("embeddings", [])
         source_id = embedding_result.get("source_id")
-        source_title = f"{req.database_name}.{req.table_name}"
+        source_title = f"{database_name}.{req.table_name}"
         upsert_result = upsert_embeddings(user_id=req.user_id, source_id=source_id, source_title=source_title, chunks=chunks, embeddings=embeddings, source_type="database")
         return {
             "status": "success",

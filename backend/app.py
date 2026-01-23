@@ -35,8 +35,8 @@ async def custom_middleware(request: Request, call_next):
     return response
 
 app.include_router(auth_router)
-app.include_router(pdf_router)
-app.include_router(embedding_router)
+app.include_router(pdf_router, prefix="/pdf")
+app.include_router(embedding_router, prefix="/pdf")
 app.include_router(QueryEmbedding_router)
 app.include_router(rag_router)
 app.include_router(website_scraping_router)

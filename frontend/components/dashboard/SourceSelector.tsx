@@ -16,15 +16,15 @@ export const SourceSelector: React.FC<SourceSelectorProps> = ({ selectedSource, 
   ];
 
   return (
-    <div className="flex space-x-1 p-1 bg-muted/40 rounded-xl mb-6 backdrop-blur-sm border border-border/40">
+    <div className="flex space-x-2 mb-6 p-1 bg-muted/50 rounded-lg backdrop-blur-sm border border-border/50">
       {sources.map((source) => (
         <button
           key={source.id}
           onClick={() => onSelect(source.id)}
-          className={`flex-1 flex items-center justify-center py-2.5 px-4 rounded-lg text-sm font-medium transition-all duration-300 ${
+          className={`flex-1 flex items-center justify-center py-2 px-4 rounded-md text-sm font-medium transition-all duration-200 ${
             selectedSource === source.id
-              ? 'bg-background text-primary shadow-sm ring-1 ring-border/50'
-              : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+              ? 'bg-background text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
           }`}
         >
           {source.icon}

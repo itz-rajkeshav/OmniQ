@@ -27,7 +27,11 @@ export default function Dashboard() {
           {/* Header */}
           <header className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
             <div>
-              <h1 className="text-3xl font-bold bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">Hello, {session?.user?.name || "Explorer"}</h1>
+              <Link href="/profile" className="group/profile">
+                  <h1 className="text-3xl font-bold bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent group-hover/profile:opacity-80 transition-opacity cursor-pointer">
+                    Hello, {session?.user?.name || "Explorer"}
+                  </h1>
+              </Link>
               <p className="text-muted-foreground mt-1">Ask OmniQ anything about your sources.</p>
             </div>
              <Link href="/dashboard/sources">

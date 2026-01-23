@@ -1,40 +1,282 @@
-import React, { useState } from 'react';
-import { Upload, Link, Database, FileText, Server, HardDrive, LayoutTemplate } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Upload, Link, Database, FileText, Server, LayoutTemplate } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 
 type SourceType = 'website' | 'pdf' | 'database';
 type DatabaseType = 'mongodb' | 'postgresql' | 'mysql';
 
+interface UploadData {
+  type: string;
+  content: string;
+  dbType?: DatabaseType;
+  file?: File;
+  response?: Record<string, unknown>;
+}
+
 interface SourceUploaderProps {
   activeSource: SourceType;
-  onUpload: (data: any) => void;
+  onUpload: (data: UploadData) => void;
 }
 
 export const SourceUploader: React.FC<SourceUploaderProps> = ({ activeSource, onUpload }) => {
+  const { session, backendToken } = useAuth();
   const [url, setUrl] = useState('');
-  const [connectionString, setConnectionString] = useState('');
+  
+  const [mongoConnectionString, setMongoConnectionString] = useState('');
+  const [postgresConnectionString, setPostgresConnectionString] = useState('');
+  const [mysqlConnectionString, setMysqlConnectionString] = useState('');
+  
+  const [mongoDatabaseName, setMongoDatabaseName] = useState('');
+  const [mongoCollectionName, setMongoCollectionName] = useState('');
+  const [postgresTableName, setPostgresTableName] = useState('');
+  const [mysqlDatabaseName, setMysqlDatabaseName] = useState('');
+  const [mysqlTableName, setMysqlTableName] = useState('');
+  
   const [dbType, setDbType] = useState<DatabaseType>('postgresql');
   const [file, setFile] = useState<File | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setError(null);
+  }, [activeSource, dbType]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (activeSource === 'website' && url) {
-      onUpload({ type: 'website', content: url });
-      setUrl('');
-    } else if (activeSource === 'database' && connectionString) {
-      onUpload({ type: 'database', content: connectionString, dbType });
-      setConnectionString('');
-    } else if (activeSource === 'pdf' && file) {
-      onUpload({ type: 'pdf', content: file.name, file });
-      setFile(null);
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      if (activeSource === 'website' && url) {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/website/embeddings/upsert`, {
+          method: 'POST',
+          body: JSON.stringify({
+            user_id: session?.user?.id, 
+            url: url
+          }),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${backendToken}`
+          }
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.detail || 'Failed to crawl website');
+        }
+
+        const data = await response.json();
+        onUpload({ type: 'website', content: url, response: data });
+        setUrl('');
+        
+      } else if (activeSource === 'database') {
+        // Determine which database endpoint to call based on dbType
+        let endpoint = '';
+        let connectionString = '';
+        const requestBody: Record<string, unknown> = {
+          user_id: session?.user?.id,
+          limit: 1000
+        };
+
+        if (dbType === 'mongodb') {
+          if (!mongoConnectionString || !mongoDatabaseName || !mongoCollectionName) {
+            throw new Error('Please fill in all MongoDB fields');
+          }
+          endpoint = '/database/embeddings/upsert-mongo';
+          connectionString = mongoConnectionString;
+          
+          requestBody.mongo_url = mongoConnectionString;
+          requestBody.database_name = mongoDatabaseName;
+          requestBody.collection_name = mongoCollectionName;
+          
+        } else if (dbType === 'postgresql') {
+          if (!postgresConnectionString || !postgresTableName) {
+            throw new Error('Please fill in all PostgreSQL fields');
+          }
+          endpoint = '/database/embeddings/upsert-postgres';
+          connectionString = postgresConnectionString;
+          
+          requestBody.postgress_url = postgresConnectionString;
+          requestBody.table_name = postgresTableName;
+          
+        } else if (dbType === 'mysql') {
+          if (!mysqlConnectionString || !mysqlDatabaseName || !mysqlTableName) {
+            throw new Error('Please fill in all MySQL fields');
+          }
+          endpoint = '/database/embeddings/upsert-mysql';
+          connectionString = mysqlConnectionString;
+          
+          requestBody.mysql_url = mysqlConnectionString;
+          requestBody.database_name = mysqlDatabaseName;
+          requestBody.table_name = mysqlTableName;
+        }
+
+        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}${endpoint}`, {
+          method: 'POST',
+          body: JSON.stringify(requestBody),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${backendToken}`
+          }
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.detail || 'Failed to connect to database');
+        }
+
+        const data = await response.json();
+        onUpload({ type: 'database', content: connectionString, dbType, response: data });
+        
+        // Clear the fields for the current database type
+        if (dbType === 'mongodb') {
+          setMongoConnectionString('');
+          setMongoDatabaseName('');
+          setMongoCollectionName('');
+        } else if (dbType === 'postgresql') {
+          setPostgresConnectionString('');
+          setPostgresTableName('');
+        } else if (dbType === 'mysql') {
+          setMysqlConnectionString('');
+          setMysqlDatabaseName('');
+          setMysqlTableName('');
+        }
+        
+      } else if (activeSource === 'pdf' && file) {
+        // Check if it's a CSV or PDF
+        const fileExtension = file.name.split('.').pop()?.toLowerCase();
+        
+        if (fileExtension === 'csv') {
+          // Handle CSV upload
+          const formData = new FormData();
+          formData.append('file', file);
+
+          // First upload the CSV
+          const uploadResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/csv/upload/csv`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'Authorization': `Bearer ${backendToken}`
+            }
+          });
+
+          if (!uploadResponse.ok) {
+            const errorData = await uploadResponse.json();
+            throw new Error(errorData.detail || 'Failed to upload CSV');
+          }
+
+          const uploadData = await uploadResponse.json();
+          
+          // Then upsert embeddings
+          const upsertResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/csv/embeddings/upsert`, {
+            method: 'POST',
+            body: JSON.stringify({
+              user_id: session?.user?.id,
+              file_id: uploadData.file_id
+            }),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${backendToken}`
+            }
+          });
+
+          if (!upsertResponse.ok) {
+            const errorData = await upsertResponse.json();
+            throw new Error(errorData.detail || 'Failed to process CSV embeddings');
+          }
+
+          const data = await upsertResponse.json();
+          onUpload({ type: 'csv', content: file.name, file, response: data });
+          
+        } else {
+          // Handle PDF upload
+          const formData = new FormData();
+          formData.append('file', file);
+
+          // First upload the PDF
+          const uploadResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/pdf/upload/pdf`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'Authorization': `Bearer ${backendToken}`
+            }
+          });
+
+          if (!uploadResponse.ok) {
+            const errorData = await uploadResponse.json();
+            throw new Error(errorData.detail || 'Failed to upload PDF');
+          }
+
+          const uploadData = await uploadResponse.json();
+          
+          // Then embed the PDF
+          const embedResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/pdf/embed/pdf`, {
+            method: 'POST',
+            body: JSON.stringify({
+              file_id: uploadData.file_id
+            }),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${backendToken}`
+            }
+          });
+
+          if (!embedResponse.ok) {
+            const errorData = await embedResponse.json();
+            throw new Error(errorData.detail || 'Failed to embed PDF');
+          }
+
+          const embedData = await embedResponse.json();
+          
+          // Finally upsert embeddings
+          const upsertResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/pdf/embeddings/upsert`, {
+            method: 'POST',
+            body: JSON.stringify({
+              user_id: session?.user?.id,
+              source_id: uploadData.file_id,
+              file_title: file.name,
+              chunks: embedData.chunks,
+              embeddings: embedData.embeddings,
+              source_type: 'pdf'
+            }),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${backendToken}`
+            }
+          });
+
+          if (!upsertResponse.ok) {
+            const errorData = await upsertResponse.json();
+            throw new Error(errorData.detail || 'Failed to upsert PDF embeddings');
+          }
+
+          const data = await upsertResponse.json();
+          onUpload({ type: 'pdf', content: file.name, file, response: data });
+        }
+        
+        setFile(null);
+      }
+    } catch (err) {
+      console.error('Error uploading source:', err);
+      setError(err instanceof Error ? err.message : 'An error occurred while uploading');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const getDbPlaceholder = () => {
-    switch (dbType) {
-      case 'mongodb': return 'mongodb://username:password@host:port/database';
-      case 'postgresql': return 'postgresql://user:password@localhost:5432/mydb';
-      case 'mysql': return 'mysql://user:password@localhost:3306/mydb';
+  const isFormValid = () => {
+    if (activeSource === 'website') return !!url;
+    if (activeSource === 'pdf') return !!file;
+    if (activeSource === 'database') {
+      if (dbType === 'mongodb') {
+        return !!(mongoConnectionString && mongoDatabaseName && mongoCollectionName);
+      } else if (dbType === 'postgresql') {
+        return !!(postgresConnectionString && postgresTableName);
+      } else if (dbType === 'mysql') {
+        return !!(mysqlConnectionString && mysqlDatabaseName && mysqlTableName);
+      }
     }
+    return false;
   };
 
   return (
@@ -59,7 +301,7 @@ export const SourceUploader: React.FC<SourceUploaderProps> = ({ activeSource, on
               className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all placeholder:text-muted-foreground/40"
               required
             />
-            <p className="text-xs text-muted-foreground mt-2 ml-1">We'll crawl this website to extract knowledge.</p>
+            <p className="text-xs text-muted-foreground mt-2 ml-1">We&apos;ll crawl this website to extract knowledge.</p>
           </div>
         )}
 
@@ -107,17 +349,108 @@ export const SourceUploader: React.FC<SourceUploaderProps> = ({ activeSource, on
               </div>
              </div>
 
-            <div>
-              <label className="block text-sm font-medium mb-2 text-muted-foreground">Connection String</label>
-              <input
-                type="text"
-                value={connectionString}
-                onChange={(e) => setConnectionString(e.target.value)}
-                placeholder={getDbPlaceholder()}
-                className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all font-mono text-sm placeholder:text-muted-foreground/40"
-                required
-              />
-            </div>
+            {dbType === 'mongodb' && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-muted-foreground">MongoDB Connection String</label>
+                  <input
+                    type="text"
+                    value={mongoConnectionString}
+                    onChange={(e) => setMongoConnectionString(e.target.value)}
+                    placeholder="mongodb+srv://username:password@cluster.mongodb.net/"
+                    className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all font-mono text-sm placeholder:text-muted-foreground/40"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-muted-foreground">Database Name</label>
+                  <input
+                    type="text"
+                    value={mongoDatabaseName}
+                    onChange={(e) => setMongoDatabaseName(e.target.value)}
+                    placeholder="Chatify"
+                    className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all placeholder:text-muted-foreground/40"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-muted-foreground">Collection Name</label>
+                  <input
+                    type="text"
+                    value={mongoCollectionName}
+                    onChange={(e) => setMongoCollectionName(e.target.value)}
+                    placeholder="users"
+                    className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all placeholder:text-muted-foreground/40"
+                    required
+                  />
+                </div>
+              </>
+            )}
+
+            {dbType === 'postgresql' && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-muted-foreground">PostgreSQL Connection String</label>
+                  <input
+                    type="text"
+                    value={postgresConnectionString}
+                    onChange={(e) => setPostgresConnectionString(e.target.value)}
+                    placeholder="postgresql://user:password@localhost:5432/mydb"
+                    className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all font-mono text-sm placeholder:text-muted-foreground/40"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-muted-foreground">Table Name</label>
+                  <input
+                    type="text"
+                    value={postgresTableName}
+                    onChange={(e) => setPostgresTableName(e.target.value)}
+                    placeholder="user_sources"
+                    className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all placeholder:text-muted-foreground/40"
+                    required
+                  />
+                </div>
+              </>
+            )}
+
+            {dbType === 'mysql' && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-muted-foreground">MySQL Connection String</label>
+                  <input
+                    type="text"
+                    value={mysqlConnectionString}
+                    onChange={(e) => setMysqlConnectionString(e.target.value)}
+                    placeholder="mysql://user:password@localhost:3306"
+                    className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all font-mono text-sm placeholder:text-muted-foreground/40"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-muted-foreground">Database Name</label>
+                  <input
+                    type="text"
+                    value={mysqlDatabaseName}
+                    onChange={(e) => setMysqlDatabaseName(e.target.value)}
+                    placeholder="mydb"
+                    className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all placeholder:text-muted-foreground/40"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-muted-foreground">Table Name</label>
+                  <input
+                    type="text"
+                    value={mysqlTableName}
+                    onChange={(e) => setMysqlTableName(e.target.value)}
+                    placeholder="user_sources"
+                    className="w-full px-4 py-3 rounded-xl bg-background/50 border border-border focus:ring-2 focus:ring-primary/50 outline-none transition-all placeholder:text-muted-foreground/40"
+                    required
+                  />
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -147,12 +480,28 @@ export const SourceUploader: React.FC<SourceUploaderProps> = ({ activeSource, on
           </div>
         )}
 
+        {error && (
+          <div className="p-4 bg-red-500/10 border border-red-500/50 rounded-xl text-red-600 text-sm">
+            {error}
+          </div>
+        )}
+
         <button
           type="submit"
-          disabled={activeSource === 'website' && !url || activeSource === 'database' && !connectionString || activeSource === 'pdf' && !file}
+          disabled={isLoading || !isFormValid()}
           className="w-full py-3.5 bg-primary text-primary-foreground rounded-xl font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/25 mt-4"
         >
-          {activeSource === 'website' ? 'Crawl Website' : activeSource === 'database' ? 'Connect Database' : 'Upload Document'}
+          {isLoading ? (
+            <span className="flex items-center justify-center">
+              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-primary-foreground" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Processing...
+            </span>
+          ) : (
+            activeSource === 'website' ? 'Crawl Website' : activeSource === 'database' ? 'Connect Database' : 'Upload Document'
+          )}
         </button>
       </form>
       </div>

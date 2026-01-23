@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Send, Bot, User, Sparkles } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
 
 interface Message {
   id: string;
@@ -9,6 +10,7 @@ interface Message {
 }
 
 export const ChatInterface: React.FC = () => {
+  const { session, backendToken } = useAuth();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -42,20 +44,53 @@ export const ChatInterface: React.FC = () => {
     };
 
     setMessages((prev) => [...prev, userMessage]);
+    const currentInput = input;
     setInput("");
     setIsLoading(true);
 
-    // Simulate AI response
-    setTimeout(() => {
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/rag/query`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${backendToken}`
+        },
+        body: JSON.stringify({
+          query: currentInput,
+          user_id: session?.user?.id,
+          top_k_search: 10,
+          top_k_rerank: 3,
+          max_tokens: 1000
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to get response');
+      }
+
+      const data = await response.json();
+      
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "ai",
-        content: `I found this information in your sources: "${input}" appears to be related to the core business logic defined in your PDF documentation.`,
+        content: data.answer || "I couldn't find relevant information in your sources . Please upload some sources first.",
         timestamp: new Date(),
       };
+      
       setMessages((prev) => [...prev, aiMessage]);
+    } catch (error) {
+      console.error('Error querying RAG:', error);
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "ai",
+        content: error instanceof Error ? error.message : "An error occurred while processing your question. Please try again.",
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
 
   return (
@@ -81,7 +116,7 @@ export const ChatInterface: React.FC = () => {
               }`}
             >
               <div
-                className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
+                className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
                   message.role === "user"
                     ? "bg-primary text-primary-foreground ml-2"
                     : "bg-secondary text-secondary-foreground mr-2"

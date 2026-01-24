@@ -33,6 +33,13 @@ export function isTokenExpired(token: string | undefined): boolean {
   return decoded.exp < currentTime;
 }
 
+export function getUserIdFromToken(token: string | undefined): string | null {
+  if (!token) return null;
+  
+  const decoded = decodeToken(token);
+  return decoded?.user_id || null;
+}
+
 export async function verifyTokenWithBackend(token: string): Promise<boolean> {
   try {
     const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/me`, {

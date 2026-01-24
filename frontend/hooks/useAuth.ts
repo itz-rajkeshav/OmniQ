@@ -1,5 +1,5 @@
 import { useSession } from "next-auth/react";
-import { isTokenExpired } from "../lib/tokenUtils";
+import { isTokenExpired, getUserIdFromToken } from "../lib/tokenUtils";
 
 interface ExtendedSession {
   backendToken?: string;
@@ -16,6 +16,7 @@ export function useAuth() {
   
   const extSession = session as ExtendedSession;
   const backendToken = extSession?.backendToken;
+  const userId = getUserIdFromToken(backendToken);
   
   const isAuthenticated = status === "authenticated" && !!session;
   const isTokenValid = backendToken && !isTokenExpired(backendToken);
@@ -24,6 +25,7 @@ export function useAuth() {
     session: extSession,
     status,
     backendToken,
+    userId,
     isAuthenticated,
     isTokenValid,
     isLoading: status === "loading",

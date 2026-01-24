@@ -10,7 +10,7 @@ interface Message {
 }
 
 export const ChatInterface: React.FC = () => {
-  const { session, backendToken } = useAuth();
+  const { backendToken, userId } = useAuth();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -57,7 +57,7 @@ export const ChatInterface: React.FC = () => {
         },
         body: JSON.stringify({
           query: currentInput,
-          user_id: session?.user?.id,
+          user_id: userId,
           top_k_search: 10,
           top_k_rerank: 3,
           max_tokens: 1000

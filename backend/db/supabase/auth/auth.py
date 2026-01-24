@@ -75,12 +75,13 @@ def authenticate_google_user(id_token_str: str, email: str, name: str = None):
         
         if len(result.data) > 0:
             user = result.data[0]
-            user_id = user["id"]            
-            jwt_token = create_jwt_token(user_id, google_user["email"], google_user.get("name"))
+            google_id = user.get("google_id") or google_user["sub"]
+            
+            jwt_token = create_jwt_token(google_id, google_user["email"], google_user.get("name"))
             
             return {
                 "user":{
-                    "id": user_id,
+                    "id": google_id,
                     "email": google_user["email"],
                     "name": google_user.get("name"),
                     "picture": google_user.get("picture"),
@@ -96,13 +97,13 @@ def authenticate_google_user(id_token_str: str, email: str, name: str = None):
                 "google_id": google_user["sub"]
             }
             insert_result = supabase.table("users").insert(new_user).execute()
-            user_id = insert_result.data[0]["id"]
+            google_id = google_user["sub"]
         
-        jwt_token = create_jwt_token(user_id, google_user["email"], google_user.get("name"))
+        jwt_token = create_jwt_token(google_id, google_user["email"], google_user.get("name"))
         
         return {
             "user": {
-                "id": user_id,
+                "id": google_id,
                 "email": google_user["email"],
                 "name": google_user.get("name"),
                 "picture": google_user.get("picture"),

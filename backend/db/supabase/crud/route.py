@@ -20,7 +20,7 @@ def get_db():
         db.close()
 
 
-@router.get("/user-sources", user = Depends(verify_user))
+@router.get("/user-sources")
 async def get_user_sources_endpoint(
     user: dict = Depends(verify_user),
     db: Session = Depends(get_db)
@@ -41,8 +41,8 @@ async def get_user_sources_endpoint(
     
     return formatted_sources
 
-@router.post("/delete/source", user = Depends(verify_user))
-async def delete_source(req: DeleteUserFileRequest):
+@router.post("/delete/source")
+async def delete_source(req: DeleteUserFileRequest, user: dict = Depends(verify_user)):
     try:
         print(f"Deleting source: {req.source_title}")
         result = delete_user_file(user_id=req.user_id, source_title=req.source_title)

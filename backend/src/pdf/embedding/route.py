@@ -33,9 +33,6 @@ class SearchSimilarRequest(BaseModel):
     limit: int = 4
     source_type: str = None 
 
-class DeleteUserFileRequest(BaseModel):
-    user_id: str
-    source_title:str
 
 @router.post("/embed/pdf")
 async def embed_by_id(req: EmbedRequest, user = Depends(verify_user)):
@@ -92,11 +89,5 @@ async def searchSimilar(req: SearchSimilarRequest, user = Depends(verify_user)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/delete/source")
-async def delete_source(req: DeleteUserFileRequest, user = Depends(verify_user)):
-    try:
-        result = delete_user_file(user_id=req.user_id, source_title=req.source_title)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+
 

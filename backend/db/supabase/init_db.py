@@ -1,5 +1,5 @@
 from .connectDB import create_tables, engine
-from .models.user_sourcemodel import Base
+from .models.model import Base
 from sqlalchemy import inspect
 
 

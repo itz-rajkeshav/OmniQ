@@ -1,1 +1,1 @@
-from .user_sourcemodel import UserSource, Base
+from .model import UserSource, Base

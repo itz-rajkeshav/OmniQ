@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from ..models.user_sourcemodel import UserSource
+from ..models.model import UserSource
 from datetime import datetime
 
 

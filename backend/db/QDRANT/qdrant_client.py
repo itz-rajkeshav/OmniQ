@@ -5,7 +5,7 @@ from uuid import uuid4
 from .connectDB import client
 from db.supabase.connectDB import get_db
 from db.supabase.crud import upsert_user_source, delete_user_source as delete_supabase_source, get_source_ids_by_type
-from db.supabase.models.user_sourcemodel import UserSource
+from db.supabase.models.model import UserSource
 from db.supabase.connectDB import engine
 
 collection_name = "documents"

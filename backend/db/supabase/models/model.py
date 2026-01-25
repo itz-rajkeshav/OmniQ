@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, DateTime, Enum as SQLEnum
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
@@ -31,3 +31,13 @@ class UserSource(Base):
     
     def __repr__(self):
         return f"<UserSource(user_id={self.user_id}, source_id={self.source_id}, type={self.source_type})>"
+
+class AIUsage(Base):
+    __tablename__ = "ai_usage"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, nullable=False, index=True)
+    usage_amount = Column(Integer, nullable=False)
+    created_at = Column(DateTime(timezone=True),default=lambda: datetime.now(timezone.utc))
+
+    def __repr__(self):
+        return f"<AIUsage(user_id={self.user_id}, usage_amount={self.usage_amount}, created_at={self.created_at})>"

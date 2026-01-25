@@ -63,13 +63,29 @@ export const ChatInterface: React.FC = () => {
           max_tokens: 1000
         })
       });
-
+      
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.detail || 'Failed to get response');
       }
 
       const data = await response.json();
+      
+      try {
+        await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/create/ai-usage`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${backendToken}`
+          },
+          body: JSON.stringify({
+            user_id: userId,
+            usage_amount: 1
+          })
+        });
+      } catch (usageError) {
+        console.error('Error tracking AI usage:', usageError);
+      }
       
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),

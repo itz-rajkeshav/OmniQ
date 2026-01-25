@@ -33,7 +33,7 @@ const mapSourceType = (backendType: string): Source["type"] => {
 };
 
 export default function SourcesPage() {
-  const { backendToken } = useAuth();
+  const { backendToken, userId } = useAuth();
   const [activeSourceType, setActiveSourceType] =
     useState<SourceType>("website");
   const [sources, setSources] = useState<Source[]>([]);
@@ -75,8 +75,33 @@ export default function SourcesPage() {
     void fetchSources();
   }, [backendToken, refreshTrigger]);
 
-  const handleDelete = (id: string) => {
-    setSources(sources.filter((s) => s.id !== id));
+  const handleDelete = async (id: string) => {
+    const source = sources.find((s) => s.id === id);
+
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/delete/source`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${backendToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            user_id: userId,
+            source_title: source.name,
+          }),
+        },
+      );
+
+      if (response.ok) {
+        setRefreshTrigger((prev) => prev + 1);
+      } else {
+        console.error("Failed to delete source:", response.status);
+      }
+    } catch (error) {
+      console.error("Error deleting source:", error);
+    }
   };
 
   const handleSourceUploaded = () => {

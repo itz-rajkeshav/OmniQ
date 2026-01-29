@@ -455,12 +455,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-## 👥 Team
-
-Created with ❤️ by the OmniQ Team
-
----
-
 ## 🐛 Known Issues & Troubleshooting
 
 ### Common Issues
@@ -476,40 +470,6 @@ Created with ❤️ by the OmniQ Team
 
 **Issue**: Qdrant connection failed
 - **Solution**: Ensure Qdrant is running and URL is correct
-
----
-
-## 🔮 Future Enhancements
-
-- [ ] Support for more file types (Word, Excel, PPT)
-- [ ] Multi-language support
-- [ ] Advanced analytics dashboard
-- [ ] Collaborative workspaces
-- [ ] Custom AI model fine-tuning
-- [ ] Mobile app (React Native)
-- [ ] Voice input/output
-- [ ] Document comparison features
-- [ ] Export conversations to PDF
-
----
-
-## 📞 Support
-
-For issues, questions, or contributions:
-- Open an issue on GitHub
-- Email: support@omniq.com
-- Discord: [Join our community](https://discord.gg/omniq)
-
----
-
-## 📄 Changelog
-
-### Version 0.1.0 (Initial Release)
-- Multi-source data ingestion
-- RAG-powered chat interface
-- User authentication
-- Source management
-- Usage tracking
 
 ---
 

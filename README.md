@@ -1,3 +1,4 @@
+![WakaTime](https://wakatime.com/badge/user/013d3423-ddd5-4e35-bed8-5bb7be56f90b/project/0adf1342-ca5e-4ba4-8252-e03ecba8cc49.svg)
 # OmniQ - Intelligent Knowledge Base RAG System
 
 OmniQ is a comprehensive Retrieval-Augmented Generation (RAG) application that enables users to upload various data sources and interact with them through an AI-powered chat interface. The system supports multiple data source types including PDFs, websites, CSV files, and databases (MongoDB, MySQL, PostgreSQL), providing intelligent answers based on your uploaded content.
